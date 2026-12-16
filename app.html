@@ -1,52 +1,243 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Side Out | Pickleball scoreboard</title>
-<style>
-*{box-sizing:border-box}body{background:#eff5fc;color:#102947;font:17px/1.5 system-ui}main{max-width:800px;margin:4vh auto;padding:12px}a{color:#164cab}h1{font:64px Georgia;letter-spacing:-3px;margin:18px 0}section,footer{display:flex;gap:12px}button,input{font:inherit;padding:12px;border:1px solid #adc1db;border-radius:12px;background:white;color:#102947;cursor:pointer}button:disabled{opacity:.55;cursor:default}button:hover:enabled{border-color:#164cab}article{background:#092b50;color:white;padding:3%;text-align:center;width:50%;border-radius:18px}article.active{background:#154fb8}input{width:100%;text-align:center;cursor:text}strong{display:block;font:bold clamp(58px,12vw,112px) system-ui}article button{width:100%;background:#dffc66;font-weight:bold}footer{margin:16px 0;flex-wrap:wrap}h2{font-size:21px}small{display:block;margin-top:8px}li{padding:6px}#call{font-variant-numeric:tabular-nums}
-</style></head><body><main><a href="scratch.html">← Pickleball</a>
-<h1>Side Out</h1><p>Traditional doubles scoring · First to 11, win by two. Enter team names and tap whoever wins each rally. Only the serving team scores.</p>
-<section>
-<article><input aria-label="First team name" maxlength="24" value="Team A"><small></small><strong></strong><button>Won rally</button></article>
-<article><input aria-label="Second team name" maxlength="24" value="Team B"><small></small><strong></strong><button>Won rally</button></article>
-</section>
-<h2 id="call" aria-live="polite"></h2><p id="hint"></p>
-<footer><button id="undo">Undo rally</button><button id="next">New game</button></footer>
-<h2>Finished games</h2><ol id="history"></ol>
-<script>
-const $=id=>document.getElementById(id),cards=[...document.querySelectorAll('article')],inputs=cards.map(c=>c.querySelector('input'));
-const start=()=>({points:[0,0],serve:0,number:2});
-let game=start(),past=[],record=[];
-const nameOf=i=>inputs[i].value.trim()||(i?'Team B':'Team A');
-function won(){const [a,b]=game.points;return Math.max(a,b)>=11&&Math.abs(a-b)>=2}
-function draw(){
- const {points:p,serve:s,number:n}=game;
- cards.forEach((c,i)=>{
- c.classList.toggle('active',i===s);
- c.querySelector('strong').textContent=p[i];
- c.querySelector('small').textContent=won()?(i===s?'Winner':'Final'):i===s?'Server '+n:'Receiving';
- c.querySelector('button').disabled=won()
- });
- $('call').textContent=won()?nameOf(s)+' wins '+p[s]+'–'+p[1-s]:nameOf(s)+' serves · '+[p[s],p[1-s],n].join(' – ');
- $('hint').textContent=won()?'Start a new game to save this result below.':!past.length?'The opening team gets one serve, so the call starts at 0–0–2.':Math.min(...p)>=10?'Win by two. Keep playing until one team leads by two.':'Call the serving score, receiving score and server number.';
- $('undo').disabled=!past.length;
- $('history').replaceChildren(...record.map(r=>{let li=document.createElement('li');li.textContent=r;return li}))
-}
-cards.forEach((c,i)=>{
- inputs[i].oninput=draw;
- c.querySelector('button').onclick=()=>{
- if(won())return;
- past.push(structuredClone(game));
- if(i===game.serve)game.points[i]++;
- else if(game.number===1)game.number=2;
- else{game.serve=i;game.number=1}
- draw()
- }
-});
-$('undo').onclick=()=>{if(past.length)game=past.pop();draw()};
-$('next').onclick=()=>{
- if(won())record.unshift($('call').textContent+' against '+nameOf(1-game.serve));
- else if(past.length&&!confirm('Discard this unfinished game?'))return;
- past=[];game=start();draw()
-};
-draw()
-</script></main></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Side Out | Pickleball scoreboard</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        background: #eff5fc;
+        color: #102947;
+        font: 17px/1.5 system-ui;
+      }
+
+      main {
+        max-width: 800px;
+        margin: 4vh auto;
+        padding: 12px;
+      }
+
+      a {
+        color: #164cab;
+      }
+
+      h1 {
+        font: 64px Georgia;
+        letter-spacing: -3px;
+        margin: 18px 0;
+      }
+
+      section, footer {
+        display: flex;
+        gap: 12px;
+      }
+
+      button, input {
+        font: inherit;
+        padding: 12px;
+        border: 1px solid #adc1db;
+        border-radius: 12px;
+        background: white;
+        color: #102947;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: .55;
+        cursor: default;
+      }
+
+      button:hover:enabled {
+        border-color: #164cab;
+      }
+
+      article {
+        background: #092b50;
+        color: white;
+        padding: 3%;
+        text-align: center;
+        flex: 1;
+        min-width: 0;
+        border-radius: 18px;
+      }
+
+      article.active {
+        background: #154fb8;
+      }
+
+      input {
+        width: 100%;
+        text-align: center;
+        cursor: text;
+      }
+
+      strong {
+        display: block;
+        font: bold clamp(58px,12vw,112px) system-ui;
+      }
+
+      article button {
+        width: 100%;
+        background: #dffc66;
+        font-weight: bold;
+      }
+
+      footer {
+        margin: 16px 0;
+        flex-wrap: wrap;
+      }
+
+      h2 {
+        font-size: 21px;
+      }
+
+      small {
+        display: block;
+        margin-top: 8px;
+      }
+
+      li {
+        padding: 6px;
+      }
+
+      #call {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="scratch.html">← Pickleball</a>
+      <h1>Side Out</h1>
+      <p>Traditional doubles scoring · First to 11, win by two. Enter team names and tap the team that wins each rally. Only the serving team scores.</p>
+      <section>
+        <article>
+          <input aria-label="First team name" maxlength="24" value="Team A">
+          <small></small>
+          <strong></strong>
+          <button>Won rally</button>
+        </article>
+        <article>
+          <input aria-label="Second team name" maxlength="24" value="Team B">
+          <small></small>
+          <strong></strong>
+          <button>Won rally</button>
+        </article>
+      </section>
+      <h2 id="call" aria-live="polite"></h2>
+      <p id="hint"></p>
+      <footer>
+        <button id="undo">Undo rally</button>
+        <button id="next">New game</button>
+      </footer>
+      <h2>Finished games</h2>
+      <ol id="history">
+      </ol>
+      <script>
+        const cards = [...document.querySelectorAll('article')];
+        const inputs = cards.map(card => card.querySelector('input'));
+        const call = document.getElementById('call');
+        const hint = document.getElementById('hint');
+        const undo = document.getElementById('undo');
+        const historyList = document.getElementById('history');
+        const past = [];
+
+        function startGame() {
+          // The opening team gets only one server on its first turn.
+          return { points: [0, 0], serve: 0, number: 2 };
+        }
+
+        let game = startGame();
+
+        function teamName(i) {
+          return inputs[i].value.trim() || (i === 0 ? 'Team A' : 'Team B');
+        }
+
+        function hasWinner() {
+          const [a, b] = game.points;
+          return Math.max(a, b) >= 11 && Math.abs(a - b) >= 2;
+        }
+
+        function draw() {
+          const { points, serve, number } = game;
+          const finished = hasWinner();
+          const score = points[serve] + ' – ' + points[1 - serve];
+
+          cards.forEach((card, i) => {
+            const serving = i === serve;
+            card.classList.toggle('active', serving);
+            card.querySelector('strong').textContent = points[i];
+            const label = card.querySelector('small');
+            if (finished) {
+              label.textContent = serving ? 'Winner' : 'Final';
+            } else {
+              label.textContent = serving ? 'Server ' + number : 'Receiving';
+            }
+            const button = card.querySelector('button');
+            button.disabled = finished;
+            button.setAttribute('aria-label', teamName(i) + ' won rally');
+          });
+
+          undo.disabled = past.length === 0;
+          if (finished) {
+            call.textContent = teamName(serve) + ' wins ' + score;
+            hint.textContent = 'Start a new game to add this result to the list below.';
+            return;
+          }
+
+          call.textContent = teamName(serve) + ' serves · ' + score + ' – ' + number;
+          if (!past.length) {
+            hint.textContent = 'The opening team gets one serve, so the score starts at 0–0–2.';
+          } else if (Math.min(...points) >= 10) {
+            hint.textContent = 'Keep playing until one team leads by two.';
+          } else {
+            hint.textContent = 'Call the serving team’s score, the receiving team’s score and the server number.';
+          }
+        }
+
+        function rally(winner) {
+          if (hasWinner()) return;
+          past.push(structuredClone(game));
+          if (winner === game.serve) {
+            game.points[winner]++;
+          } else if (game.number === 1) {
+            game.number = 2;
+          } else {
+            game.serve = winner;
+            game.number = 1;
+          }
+          draw();
+        }
+
+        cards.forEach((card, i) => {
+          inputs[i].oninput = draw;
+          card.querySelector('button').onclick = () => rally(i);
+        });
+
+        undo.onclick = () => {
+          if (past.length) game = past.pop();
+          draw();
+        };
+
+        document.getElementById('next').onclick = () => {
+          if (hasWinner()) {
+            const result = document.createElement('li');
+            result.textContent = call.textContent + ' against ' + teamName(1 - game.serve);
+            historyList.prepend(result);
+          } else if (past.length && !confirm('Discard this unfinished game?')) {
+            return;
+          }
+          past.length = 0;
+          game = startGame();
+          draw();
+        };
+
+        draw();
+      </script>
+    </main>
+  </body>
+</html>

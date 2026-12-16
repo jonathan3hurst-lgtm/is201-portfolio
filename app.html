@@ -1,33 +1,54 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lift Math | Ski calculator</title>
+<title>Lift Log | Runs and vertical feet</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eff5fc;color:#102947;font:16px/1.5 system-ui}main{width:min(970px,92%);margin:36px auto}a{color:#164cab}h1{font:normal 70px Georgia;letter-spacing:-4px;margin:30px 0 0}section{display:grid;grid-template-columns:1fr 1fr;background:white;border-radius:20px;overflow:hidden;margin-top:30px}form,article{padding:clamp(20px,4vw,42px)}article{background:#092b50;color:white}label{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:8px}input,button{font:inherit;border:1px solid #bcd0e4;border-radius:8px;padding:8px;width:100px}button{cursor:pointer;background:#edf5ff;color:#174480;width:auto}input:invalid{outline:2px solid #a42c2c}button:hover{background:#cce5ff}strong{display:block;font:44px Georgia;margin:10px 0}meter{display:block;width:100%;height:24px}b{float:right}small{color:#bddcff}h2{font-size:19px}p{max-width:670px}footer{margin-top:24px}@media(max-width:680px){section{display:block}}
-</style></head><body><main><a href="scratch.html">← Ski journal</a>
-<h1>Lift Math</h1><p>Is a season pass worth it? Compare your winter costs and see how much carpooling saves. Replace the example prices with your own.</p>
-<section><form id="plan">
-<label>Ski days <input type="number" min="1" max="365" value="8" required></label>
-<label>Season pass ($) <input type="number" min="0" max="99999" step=".01" value="650" required></label>
-<label>Day ticket ($) <input type="number" min=".01" max="9999" step=".01" value="105" required></label>
-<label>Gas + parking per day ($) <input type="number" min="0" max="9999" step=".01" value="40" required></label>
-<label>People sharing the ride <input type="number" min="1" max="20" value="4" required></label>
-<label>Food per person per day ($) <input type="number" min="0" max="999" step=".01" value="15" required></label>
-<button type="reset">Reset examples</button> <button type="button" id="extra">Add one ski day</button></form>
-<article aria-live="polite" id="results"></article></section>
-<footer>Assumes one trip per ski day, identical access and no extra pass fees. Travel and food are the same for either ticket choice.</footer></main>
+input{width:48%}progress{width:100%;accent-color:#60c9ff}li{padding:12px 0;border-bottom:1px solid #527297}li button{font-size:13px;margin-left:10px}ol{padding-left:22px}button[type=submit]{background:#1555ca;color:white}h1{margin-bottom:12px}#status{font-size:14px}</style></head><body><main><a href="scratch.html">← Ski journal</a>
+<h1>Lift Log</h1><p>Track your runs and vertical feet. Enter each descent in feet, using the difference between the starting and ending elevations.</p>
+<section><form id="log">
+<label>Day <input type="date" id="day" required></label>
+<label>Daily goal (ft) <input id="goal" type="number" min="1" max="200000" required value="10000"></label>
+<hr><label>Run name <input id="trail" placeholder="Optional" maxlength="32"></label>
+<label>Vertical feet <input id="feet" type="number" required min="1" max="30000" placeholder="e.g. 1200"></label>
+<button type="submit">+ Log run</button> <button type="button" id="repeat">Repeat last run</button>
+<p id="status" role="status"></p>
+<h2>Recent ski days</h2><div id="recent"></div></form>
+<article aria-live="polite"><small id="count"></small><strong id="total"></strong><progress id="bar" aria-label="Daily vertical goal"></progress><p id="left"></p><p id="stats"></p><ol id="runs"></ol></article></section>
+<footer>Logs stay in this browser on this device. Select a date to revisit a day, or remove a run to correct a mistake.</footer></main>
 <script>
-const form=document.querySelector('form'), fields=[...form.querySelectorAll('input')], panel=document.querySelector('article');
-const money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
-function update(){
- if(!form.checkValidity()){panel.textContent='Check the highlighted values. Use whole days and people, and a positive ticket price.';return}
- const [days,pass,ticket,car,people,food]=fields.map((field,i)=>[0,4].includes(i)?field.valueAsNumber:Math.round(field.valueAsNumber*100));
- const shared=days*(car/people+food),a=pass+shared,b=ticket*days+shared,max=Math.max(a,b);
- const row=(label,total)=>'<p>'+label+'<b>'+money(total)+'</b><meter min="0" max="'+max+'" value="'+total+'"></meter></p>';
- panel.innerHTML='<small>YOUR SEASON · '+days+' DAYS</small><strong>'+money(Math.min(a,b))+'</strong>'+
- '<h2>'+(pass===days*ticket?'Both options cost the same':(a<b?'Pass':'Buying day tickets')+' saves '+money(Math.abs(pass-days*ticket)))+'</h2>'+
- row('With pass',a)+row('With tickets',b)+'<p>The pass first costs less at <b>'+(Math.floor(pass/ticket)+1)+' days</b></p><hr>'+
- '<p>Best cost per day <b>'+money(Math.min(a,b)/days)+'</b></p><p>Saved vs. driving solo <b>'+money(days*car*(1-1/people))+'</b></p>';
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),key='lift-log-v1';
+let days={},date=$('day'),goal=$('goal'),feet=$('feet'),trail=$('trail');
+const now=new Date();date.value=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+try{days=JSON.parse(localStorage.getItem(key))||{}}catch{}
+function current(){return days[date.value]??={goal:10000,runs:[]}}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(days));$('status').textContent='Saved on this device.'}
+ catch{$('status').textContent='Browser storage unavailable. Keep this tab open to retain runs.'}
+ render()
 }
-form.oninput=update;form.onreset=()=>requestAnimationFrame(update);form.onsubmit=e=>e.preventDefault();
-document.querySelector('#extra').onclick=()=>{fields[0].stepUp();update()};update();
+function choose(){if(!date.value)return;goal.value=current().goal;$('status').textContent='';render()}
+function render(){
+ const {runs,goal:target}=current(),n=runs.length,total=runs.reduce((s,r)=>s+r.ft,0);
+ $('count').textContent=n+' RUN'+(n===1?'':'S')+' · '+date.value;
+ $('total').textContent=fmt(total)+' ft';
+ $('bar').max=target;$('bar').value=Math.min(total,target);
+ $('left').textContent=total>=target?'Goal reached! '+fmt(total-target)+' ft above target.':fmt(target-total)+' ft to your goal';
+ $('stats').textContent=n?'Average '+fmt(Math.round(total/n))+' ft · Longest '+fmt(Math.max(...runs.map(r=>r.ft)))+' ft':'Log your first run to see your average and longest descent.';
+ $('repeat').disabled=!n;$('runs').replaceChildren();
+ runs.forEach((r,i)=>{
+ const li=document.createElement('li'),button=document.createElement('button');
+ li.textContent=r.name+' · '+fmt(r.ft)+' ft ';button.textContent='Remove';
+ button.onclick=()=>{runs.splice(i,1);save()};li.append(button);$('runs').append(li)
+ });
+ $('recent').replaceChildren();
+ Object.keys(days).filter(d=>days[d].runs.length).sort().reverse().slice(0,5).forEach(d=>{
+ const b=document.createElement('button');b.type='button';b.textContent=d+' · '+days[d].runs.length+' runs';
+ b.onclick=()=>{date.value=d;choose()};$('recent').append(b)
+ })
+}
+date.onchange=choose;
+goal.oninput=()=>{if(goal.validity.valid&&date.value){current().goal=+goal.value;save()}};
+$('log').onsubmit=e=>{e.preventDefault();current().runs.push({name:trail.value.trim()||'Unnamed run',ft:+feet.value});feet.value='';trail.value='';save();feet.focus()};
+$('repeat').onclick=()=>{if(!date.reportValidity()||!goal.reportValidity())return;const a=current().runs;if(a.length){a.push({...a.at(-1)});save()}};
+choose();
 </script></body></html>

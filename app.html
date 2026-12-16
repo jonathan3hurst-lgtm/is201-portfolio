@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lift Math | Ski calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5fc;color:#102947;font:16px/1.5 system-ui}main{width:min(970px,92%);margin:36px auto}a{color:#164cab}h1{font:normal 70px Georgia;letter-spacing:-4px;margin:30px 0 0}section{display:grid;grid-template-columns:1fr 1fr;background:white;border-radius:20px;overflow:hidden;margin-top:30px}form,article{padding:clamp(20px,4vw,42px)}article{background:#092b50;color:white}label{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:8px}input,button{font:inherit;border:1px solid #bcd0e4;border-radius:8px;padding:8px;width:100px}button{cursor:pointer;background:#edf5ff;color:#174480;width:auto}input:invalid{outline:2px solid #a42c2c}button:hover{background:#cce5ff}strong{display:block;font:44px Georgia;margin:10px 0}meter{display:block;width:100%;height:24px}b{float:right}small{color:#bddcff}h2{font-size:19px}p{max-width:670px}footer{margin-top:24px}@media(max-width:680px){section{display:block}}
+</style></head><body><main><a href="scratch.html">← Ski journal</a>
+<h1>Lift Math</h1><p>Is a season pass worth it? Compare your winter costs and see how much carpooling saves. Replace the example prices with your own.</p>
+<section><form id="plan">
+<label>Ski days <input type="number" min="1" max="365" value="8" required></label>
+<label>Season pass ($) <input type="number" min="0" max="99999" step=".01" value="650" required></label>
+<label>Day ticket ($) <input type="number" min=".01" max="9999" step=".01" value="105" required></label>
+<label>Gas + parking per day ($) <input type="number" min="0" max="9999" step=".01" value="40" required></label>
+<label>People sharing the ride <input type="number" min="1" max="20" value="4" required></label>
+<label>Food per person per day ($) <input type="number" min="0" max="999" step=".01" value="15" required></label>
+<button type="reset">Reset examples</button> <button type="button" id="extra">Add one ski day</button></form>
+<article aria-live="polite" id="results"></article></section>
+<footer>Assumes one trip per ski day, identical access and no extra pass fees. Travel and food are the same for either ticket choice.</footer></main>
+<script>
+const form=document.querySelector('form'), fields=[...form.querySelectorAll('input')], panel=document.querySelector('article');
+const money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+function update(){
+ if(!form.checkValidity()){panel.textContent='Check the highlighted values. Use whole days and people, and a positive ticket price.';return}
+ const [days,pass,ticket,car,people,food]=fields.map((field,i)=>[0,4].includes(i)?field.valueAsNumber:Math.round(field.valueAsNumber*100));
+ const shared=days*(car/people+food),a=pass+shared,b=ticket*days+shared,max=Math.max(a,b);
+ const row=(label,total)=>'<p>'+label+'<b>'+money(total)+'</b><meter min="0" max="'+max+'" value="'+total+'"></meter></p>';
+ panel.innerHTML='<small>YOUR SEASON · '+days+' DAYS</small><strong>'+money(Math.min(a,b))+'</strong>'+
+ '<h2>'+(pass===days*ticket?'Both options cost the same':(a<b?'Pass':'Buying day tickets')+' saves '+money(Math.abs(pass-days*ticket)))+'</h2>'+
+ row('With pass',a)+row('With tickets',b)+'<p>The pass first costs less at <b>'+(Math.floor(pass/ticket)+1)+' days</b></p><hr>'+
+ '<p>Best cost per day <b>'+money(Math.min(a,b)/days)+'</b></p><p>Saved vs. driving solo <b>'+money(days*car*(1-1/people))+'</b></p>';
+}
+form.oninput=update;form.onreset=()=>requestAnimationFrame(update);form.onsubmit=e=>e.preventDefault();
+document.querySelector('#extra').onclick=()=>{fields[0].stepUp();update()};update();
+</script></body></html>
